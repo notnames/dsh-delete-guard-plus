@@ -40,8 +40,8 @@
         "zh-cn": "删除闸门：只走回收站，挡住引号写错"
       },
       "description": {
-        "en": "Refuses every shell delete, redirects it to file_trash (Recycle Bin), catches the PowerShell/cmd quoting mistake that turned rmdir /s /q into a volume wipe, and recognises eleven platform-level delete families. Verified against ten 100k-line corpora and one AST-oracle round.",
-        "zh-cn": "拒绝一切 shell 删除并重定向到 file_trash（回收站）；抓住那个把 rmdir /s /q 变成整盘清空的 pwsh/cmd 引号错误；另识别 11 类平台级删除。经十轮各 10 万行语料与一轮 AST 对拍验证。"
+        "en": "Refuses every shell delete and redirects it to file_trash (Recycle Bin), blocks the quoting mistake that turned rmdir /s /q into a volume wipe, and recognises eleven platform-level delete families.",
+        "zh-cn": "拒绝一切 shell 删除并改道 file_trash（回收站）；拦住把 rmdir /s /q 变成整盘清空的引号错误；另识别 11 类平台级删除。"
       },
       "author": "notnames",
       "homepage": "https://github.com/notnames/dsh-delete-guard-plus",
