@@ -10,3 +10,4 @@
         enabled: true
         blockWrites: true
         allowSafeShellDeletes: false
+        allowScriptFileExec: false

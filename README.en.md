@@ -5,6 +5,17 @@
 
 简体中文: [README.md](./README.md) · Ten-round corpus record: [docs/ROUNDS.md](./docs/ROUNDS.md) · Publishing: [docs/PUBLISH.md](./docs/PUBLISH.md)
 
+## Read this first
+
+**A file in the Recycle Bin has already been deleted.** Every deletion this guard allows is rewritten
+as a move into the OS Recycle Bin; the guard itself never performs a permanent erase, and it never
+turns a refusal into one. When and how the bin is emptied is the user's own maintenance — periodic
+cleanup is their job, not the plugin's.
+
+The one exception is where a bin cannot exist: disabled by policy, an item larger than that volume's
+bin quota, or a network share. There the tool reports that no recycle record was produced instead of
+claiming success.
+
 ![The incident: DSH erased most of a user's C: drive](./docs/assets/incident-c-drive.png)
 
 ## Why this plugin exists

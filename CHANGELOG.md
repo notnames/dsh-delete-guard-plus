@@ -1,5 +1,120 @@
 # CHANGELOG
 
+## 2.2.0 — 2026-11-30
+
+### Added
+
+- **Recognition paragraph.** The system-prompt section and both READMEs now state the rule the
+  enforcement half already implemented: a move into the Recycle Bin *is* the completed deletion.
+  The guard never performs a permanent erase and never turns a refusal into one; emptying or
+  pruning the bin is the user's own maintenance, not something the agent should do or ask for.
+  The stated exception is where a bin cannot exist (disabled by policy, an item above that volume's
+  bin quota, a network share): there the tool reports that no recycle record was produced instead
+  of claiming success.
+- `index.json` gains a 2.2.0 entry pinned to this release's commit.
+
+### Fixed
+
+- `scripts/check-index.mjs` looked for DSH's market-index validator at a hard-coded
+  `C:\Users\MrL\...` path, so on any other machine — and in CI — the step died with
+  `ERR_MODULE_NOT_FOUND` instead of validating or skipping. It now tries
+  `DSH_MARKET_INDEX_PATH`, then `DSH_INSTALL_DIR`, then the installation next to the running
+  `node`, and skips validation only when none of them exists.
+
+### Documentation
+
+- README.md and README.en.md open with that paragraph, so an agent that reads the repository
+  instead of the system prompt reaches the same conclusion.
+
+## 2.1.2 — 2026-11-24
+
+### Fixed
+
+The host's approvals and filesystem sandbox were removed by an out-of-tree patch
+set (`dsh-purge`), which left this guard as the only layer between the model and
+a permanent delete. Two bypasses were reproduced against the live profile and are
+now refused:
+
+- **Compiled erase.** `Add-Type -TypeDefinition '... File.Delete(p) ...'`
+  followed by `[W]::Zap(path)` deleted a file: the erase API sat inside a string
+  that the whole-text tables blank, and the call site carries no delete verb.
+  `Add-Type` payloads that contain an erase API, plus `csc`, `mshta`,
+  `rundll32` and `installutil`, are now refused (`compiled-erase`).
+- **Write-then-run scripts.** `Set-Content -Path kill.ps1 -Value "Remove-Item x"`
+  was never inspected (only the write/edit tools are), and
+  `powershell -ExecutionPolicy Bypass -File kill.ps1` carries no delete verb, so
+  the pair deleted a file. Script bodies written through `Set-Content`,
+  `Out-File`, `Add-Content` and `Tee-Object` are judged (`script-write`), running
+  a script file by path is refused (`script-exec`), and
+  `-ExecutionPolicy Bypass|Unrestricted` is refused.
+
+### Added
+
+- `deferred-exec`: `schtasks /create` with a delete in the task action,
+  `wmic process call create`, and `Start-Process` launching a second shell.
+- `allowScriptFileExec` (default `false`) for workflows that must run a script
+  file; leave it off unless a script has to run.
+
+### Validation
+
+- `guard-lab/probes/bypass.mjs`: 26 probes (each destructive case paired with a
+  benign twin), 0 failed.
+- Three 100k-line corpora re-run: 100% recall, 0 benign refusals, 0 planner
+  refusals.
+
+## 2.1.1 — 2026-11-23
+
+### Changed
+
+- **`& $var` is refused only when the same text assigns that variable a delete
+  verb.** `$c = 'Remove-Item'; & $c C:\x` is still refused; `& $node build.mjs`
+  is a program the guard has no opinion about and now runs. The 2.1.0 build
+  refused every call-operator-variable invocation, which also refused normal
+  tooling.
+
+### Documentation
+
+- The 2.1.0 entry overstated the base-path change. The hook now passes the
+  agent's session directory when the host exposes one; when it does not, the
+  host process directory is still the fallback, so a relative operand can still
+  be labelled against the profile directory. That is fail-closed, not a
+  correctness claim.
+
+## 2.1.0 — 2026-11-23
+
+### Fixed
+
+- **Relative operands had no session base.** The hook passed no base path, so
+  `del .\build` resolved against the host process directory. It now passes
+  `exec.agent.session.cwd` when the host provides it.
+- **`git rm`, `docker volume rm` and `wsl -e rm` were not seen as deletes.** The
+  verb table only accepted a verb in command position; launchers and resource
+  nouns (`docker volume`, `wsl -e`) are now looked through.
+- **`clc`, PowerShell's `Clear-Content` alias, was not a delete verb.**
+- **`cmd /c` with a leading flag or caret escape was missed.** `cmd /d /s /c`,
+  `powershell -NoProfile -Command`, `bash -lc`, and `cmd /c ^"del ...^"` are now
+  parsed, with the caret and outer-quote layer removed before judgement.
+- **`Write-Host ok & rm -rf x` was skipped as pure output.** A statement that
+  contains `&` is no longer treated as output-only.
+- **`.Delete()` method calls and interpreter payloads were not judged.**
+  `(Get-Item x).Delete()`, `python -c`, `node -e`, `perl -e` and `ruby -e` now
+  recurse into the same decision core.
+- **Backups, boot configuration, features, virtual disks, shares, groups and
+  WMI deletes had no rule**; `dd`, `mkfs`, `wipefs` and Docker prune now do.
+- **Planner forms were refused:** `-WhatIf`, `git clean -n`, `git rm --cached`
+  and `robocopy /L` execute nothing and are now recognised.
+- **A readable `-EncodedCommand` payload is decoded and judged**; only an
+  undecodable payload stays opaque, and a decoded payload that mentions a delete
+  verb stays refused.
+
+### Validation
+
+- Three self-authored 100k-line corpora (file-system verbs and wrappers;
+  platform operations; evasion techniques), each with its own generator and
+  harness under `guard-lab/`. 300,000 lines: 0 missed destructive lines, 0
+  benign lines refused, 0 planner forms refused.
+- `test/unit.mjs`, `test/targets.mjs`, `test/hook.mjs`: 93 checks, 0 failed.
+
 ## 2.0.3 — 2026-11-22
 
 ### Fixed
