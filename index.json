@@ -67,6 +67,18 @@
       },
       "versions": [
         {
+          "version": "2.2.0",
+          "publishTimestamp": 1796021023,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/notnames/dsh-delete-guard-plus",
+            "commit": "caa1b282f59ba233d63c45c7f17b4ff902db1fab"
+          },
+          "engines": {
+            "dsh": ">=0.2.0"
+          }
+        },
+        {
           "version": "2.0.3",
           "publishTimestamp": 1795271302,
           "source": {
