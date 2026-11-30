@@ -50,18 +50,44 @@ This plugin merges and extends
 redirect to the Recycle Bin", mounted on `tools/pre-execute`. Additions are listed in
 [NOTICE](./NOTICE) and [CHANGELOG](./CHANGELOG.md).
 
-## Install
+## Install: hand the URL to DSH
+
+Sharing takes one URL: `https://github.com/notnames/dsh-delete-guard-plus`. The
+recipient pastes it into their own DSH, and DSH runs the checklist below — no
+installation mode has to be chosen by a human.
+
+**Checklist for DSH** (paste this to the other agent):
+
+> Install `dsh-delete-guard-plus` from `https://github.com/notnames/dsh-delete-guard-plus`, in order:
+>
+> 1. read the repository `README.md`, `package.json` and `cordis.patch.yml`; confirm `os` includes
+>    `win32` and `engines.node >= 20`;
+> 2. fetch it: `dsh plugin --profile <profile> add github:notnames/dsh-delete-guard-plus`; for a
+>    local clone use `node "<pnpm.cjs>" add "link:<absolute repo path>" --dir "<profile dir>"`;
+> 3. append `"dsh-delete-guard-plus"` to `dsh.profile.bundles` in that profile's `package.json`,
+>    leaving existing entries in place;
+> 4. a desktop profile is owned by the Electron app: restart the app after editing; a CLI profile
+>    only needs a reload;
+> 5. verify three things: `plugin_manager list_plugins` shows `include:delete-guard-plus` with
+>    `fiberPhase: active`; `npm test` passes in the repo (93 checks); and `delete_guard_check` on
+>    `cmd /c "rmdir /s /q \"C:\x\""` reports a quoting rule and executes nothing.
+>
+> Constraints: Windows only; the plugin runs in the host process and calls `powershell.exe`; do not
+> touch other entries in the profile; uninstalling means removing the name from `bundles` — no
+> service, scheduled task or registry entry is installed.
+
+**Equivalent manual commands** (pick one; DSH derives them from step 2 above):
 
 ```powershell
-# 1) Discover: Plugins -> Discover -> index sources, add
+# A. Discover: Plugins -> Discover -> index sources, add the URL below, then search the name
 #    https://cdn.jsdelivr.net/gh/notnames/dsh-delete-guard-plus@main/index.json
-# 2) straight from GitHub
+# B. straight from GitHub
 dsh plugin --profile <profile> add github:notnames/dsh-delete-guard-plus
-# 3) local development (changes take effect immediately)
+# C. local directory (changes take effect immediately)
 node "<pnpm.cjs>" add "link:C:/path/to/dsh-delete-guard-plus" --dir "$env:USERPROFILE\.dsh\profiles\<profile>"
 ```
 
-Then add the bundle to the profile `package.json`:
+Then confirm the profile `package.json` contains:
 
 ```json
 "dsh": { "profile": { "bundles": [ "...", "dsh-delete-guard-plus" ] } }

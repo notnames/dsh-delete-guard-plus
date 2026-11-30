@@ -43,18 +43,39 @@ cmd 收到的是 `rmdir /s /q \` —— 递归删当前盘根。
 （deepestevan，MIT），沿用它的骨架：不拦「删除 + 审批」，而是拦「删除 + 重定向到回收站」，
 挂在 `tools/pre-execute` 上。之上的增补见 [NOTICE](./NOTICE) 与 [CHANGELOG](./CHANGELOG.md)。
 
-## 安装
+## 安装：把地址交给 DSH
+
+分享时只需要一个地址：`https://github.com/notnames/dsh-delete-guard-plus`。
+对方把它贴给自己机器上的 DSH，让它按下面这份清单做完即可 —— 不需要对方再挑安装方式。
+
+**给 DSH 的执行清单**（可直接复制给对方）：
+
+> 从 `https://github.com/notnames/dsh-delete-guard-plus` 安装 `dsh-delete-guard-plus`，按顺序做完：
+>
+> 1. 读仓库的 `README.md`、`package.json`、`cordis.patch.yml`，确认 `os` 含 `win32`、`engines.node >= 20`；
+> 2. 取到代码：`dsh plugin --profile <profile> add github:notnames/dsh-delete-guard-plus`；
+>    已克隆到本地时改用 `node "<pnpm.cjs>" add "link:<仓库绝对路径>" --dir "<profile 目录>"`；
+> 3. 把 `"dsh-delete-guard-plus"` 追加进该 profile `package.json` 的 `dsh.profile.bundles`，保留已有条目；
+> 4. 桌面版 profile 由 Electron 独占：改完配置必须重启应用；命令行版重载 profile；
+> 5. 验证三件事：`plugin_manager list_plugins` 里 `include:delete-guard-plus` 的 `fiberPhase` 为 `active`；
+>    在仓库里跑 `npm test`（93 项全过）；再用 `delete_guard_check` 问一次
+>    `cmd /c "rmdir /s /q \"C:\x\""` —— 应命中引号规则且不执行。
+>
+> 约束：只在 Windows 装；插件运行在宿主进程内并调用 `powershell.exe`；不要改动 profile 里其它条目；
+> 卸载就是从 `bundles` 里去掉这个名字，不留服务、计划任务或注册表项。
+
+**人工执行时的等效命令**（三步择一，DSH 会从上一步自行推导）：
 
 ```powershell
-# 1) Discover：插件 → 发现 → 索引源，加入
+# A. Discover：插件 → 发现 → 索引源，加入下面这条，再搜 dsh-delete-guard-plus
 #    https://cdn.jsdelivr.net/gh/notnames/dsh-delete-guard-plus@main/index.json
-# 2) 直接从 GitHub
+# B. 直接从 GitHub
 dsh plugin --profile <profile> add github:notnames/dsh-delete-guard-plus
-# 3) 本地开发（改完即生效）
+# C. 本地目录（改完即生效）
 node "<pnpm.cjs>" add "link:C:/path/to/dsh-delete-guard-plus" --dir "$env:USERPROFILE\.dsh\profiles\<profile>"
 ```
 
-装完把 bundle 写进 profile 的 `package.json`：
+装完确认 profile 的 `package.json` 里有：
 
 ```json
 "dsh": { "profile": { "bundles": [ "...", "dsh-delete-guard-plus" ] } }
