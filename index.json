@@ -72,7 +72,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/notnames/dsh-delete-guard-plus",
-            "commit": "caa1b282f59ba233d63c45c7f17b4ff902db1fab"
+            "commit": "0abf6c3032c615c45c18ed563a570e7a76b6bc77"
           },
           "engines": {
             "dsh": ">=0.2.0"
