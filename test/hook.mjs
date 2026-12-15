@@ -117,5 +117,58 @@ await check(
   'allow',
 )
 
-console.log(`\n8 hook checks, ${failed} failed`)
+await check(
+  'apply_patch that deletes a file is denied before dispatch',
+  () => dispatch('apply_patch', { input: '*** Begin Patch\n*** Delete File: C:\\tmp\\x.txt\n*** End Patch' }),
+  'deny',
+  'patch-delete',
+)
+
+await check(
+  'apply_patch that moves a file is denied before dispatch',
+  () => dispatch('apply_patch', { input: '*** Begin Patch\n*** Update File: C:\\tmp\\x.txt\n*** Move to: C:\\tmp\\y.txt\n@@\n-a\n+b\n*** End Patch' }),
+  'deny',
+  'patch-delete',
+)
+
+await check(
+  'apply_patch that only edits text passes',
+  () => dispatch('apply_patch', { input: '*** Begin Patch\n*** Update File: C:\\tmp\\x.txt\n@@\n-a\n+b\n*** End Patch' }),
+  'allow',
+)
+
+await check(
+  'cua_run_code calling fs.unlinkSync is denied before dispatch',
+  () => dispatch('cua_run_code', { code: "const fs = await import('node:fs'); fs.unlinkSync('x')" }),
+  'deny',
+  'code-fs-erase',
+)
+
+await check(
+  'cua_run_code calling fs.rmSync is denied before dispatch',
+  () => dispatch('cua_run_code', { code: "const fs = require('node:fs'); fs.rmSync('x')" }),
+  'deny',
+  'code-fs-erase',
+)
+
+await check(
+  'cua_run_code calling fs.writeFileSync with empty text is denied before dispatch',
+  () => dispatch('cua_run_code', { code: "fs.writeFileSync('a.txt', '')" }),
+  'deny',
+  'code-fs-erase',
+)
+
+await check(
+  'ordinary cua_run_code DOM diagnostics pass',
+  () => dispatch('cua_run_code', { code: 'const snap = await page.snapshot(); inspect(snap)' }),
+  'allow',
+)
+
+await check(
+  'cua_run_code reading a file and writing normal content passes',
+  () => dispatch('cua_run_code', { code: "const fs = await import('node:fs'); inspect(fs.readFileSync('a.txt', 'utf8')); fs.writeFileSync('b.txt', 'hello')" }),
+  'allow',
+)
+
+console.log(`\n16 hook checks, ${failed} failed`)
 process.exitCode = failed === 0 ? 0 : 1
