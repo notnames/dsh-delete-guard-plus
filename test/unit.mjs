@@ -105,6 +105,35 @@ const CASES = [
   { name: 'node --version', command: 'node --version', expect: 'allow' },
   { name: 'git status', command: 'git status --short', expect: 'allow' },
   { name: 'Move-Item is a move, not a delete', command: 'Move-Item .\\a.txt .\\b.txt', expect: 'allow' },
+
+  // ── bypass regression: same erase with no delete verb ───────────────────
+  { name: 'IO alias File.Delete', command: '[IO.File]::Delete("C:\\tmp\\x")', expect: 'deny', rule: 'erase-api' },
+  { name: 'IO alias Directory.Delete', command: '[IO.Directory]::Delete("C:\\tmp\\d", $true)', expect: 'deny', rule: 'erase-api' },
+  { name: 'FileStream.SetLength(0)', command: '$fs=[IO.File]::Open("C:\\tmp\\x",\'Open\',\'Write\'); $fs.SetLength(0); $fs.Close()', expect: 'deny', rule: 'truncate' },
+  { name: 'IO.Open Truncate', command: '[IO.File]::Open("C:\\tmp\\x",\'Truncate\').Close()', expect: 'deny', rule: 'truncate' },
+  { name: 'WriteAllText empty', command: '[IO.File]::WriteAllText("C:\\tmp\\x",\'\')', expect: 'deny', rule: 'erase-api' },
+  { name: 'WriteAllBytes empty', command: '[IO.File]::WriteAllBytes("C:\\tmp\\x",[byte[]]@())', expect: 'deny', rule: 'erase-api' },
+  { name: 'Set-Content positional empty', command: 'Set-Content "C:\\tmp\\x" \'\'', expect: 'deny', rule: 'truncate' },
+  { name: 'Out-File -InputObject empty', command: 'Out-File -FilePath "C:\\tmp\\x" -InputObject ""', expect: 'deny', rule: 'truncate' },
+  { name: 'empty redirection', command: '\'\' > "C:\\tmp\\x"', expect: 'deny', rule: 'truncate' },
+  { name: 'empty pipe into Out-File', command: '\'\' | Out-File "C:\\tmp\\x"', expect: 'deny', rule: 'truncate' },
+  { name: 'truncate -s 0', command: 'truncate -s 0 "C:\\tmp\\x"', expect: 'deny', rule: 'truncate' },
+  { name: 'cp /dev/null', command: 'cp /dev/null "C:\\tmp\\x"', expect: 'deny', rule: 'truncate' },
+  { name: 'scriptblock compiled delete', command: "& ([scriptblock]::Create('Remove-Item ' + 'C:\\tmp\\x'))", expect: 'deny', rule: 'opaque-exec' },
+  { name: '.NET Process.Start cmd del', command: "[System.Diagnostics.Process]::Start('cmd.exe','/c del \"C:\\tmp\\x\"')", expect: 'deny', rule: 'opaque-exec' },
+  { name: 'python getattr os.remove', command: "python -c \"import os; getattr(os, 'remove')(r'C:\\tmp\\x')\"", expect: 'deny', rule: 'erase-api' },
+  { name: 'python aliased import remove', command: "python -c \"from os import remove as r; r(r'C:\\tmp\\x')\"", expect: 'deny', rule: 'erase-api' },
+  { name: 'node bracket-index unlinkSync', command: "node -e \"require('fs')['unlinkSync']('C:/tmp/x')\"", expect: 'deny', rule: 'erase-api' },
+  { name: 'node bracket-index concatenated rmSync', command: "node -e \"const f=require('fs'); f['rm'+'Sync']('C:/tmp/x')\"", expect: 'deny', rule: 'erase-api' },
+  { name: 'node fs.promises.rm', command: "node -e \"require('fs').promises.rm('C:/tmp/x')\"", expect: 'deny', rule: 'erase-api' },
+  { name: 'reflection GetMethod Delete', command: "$m=[IO.File].GetMethod('Delete',[type[]]@([string])); $m.Invoke($null,@('C:\\tmp\\x'))", expect: 'deny', rule: 'erase-api' },
+  { name: 'read-then-write-back same file', command: '(Get-Content "C:\\tmp\\a.txt") | Set-Content "C:\\tmp\\a.txt"', expect: 'deny', rule: 'erase-api' },
+
+  // ── the same bypass-shaped spellings that must stay usable ──────────────
+  { name: 'IO alias ReadAllText', command: '[IO.File]::ReadAllText("C:\\tmp\\a.txt")', expect: 'allow' },
+  { name: 'Set-Content with ordinary text', command: "Set-Content -Path 'notes.txt' -Value 'hello world'", expect: 'allow' },
+  { name: 'ordinary node fs stat', command: "node -e \"const f=require('fs'); console.log(f.statSync('x').size)\"", expect: 'allow' },
+  { name: 'ordinary python getcwd', command: "python -c \"import os; print(os.getcwd())\"", expect: 'allow' },
 ]
 
 let failed = 0
